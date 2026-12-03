@@ -3,7 +3,7 @@
 //! # SigmaOS Domain Blocker
 //!
 //! Block domains system-wide by managing `/etc/hosts` entries. Inspired by
-//! the Omarchy desktop philosophy, Hyprland's compositing aesthetics, and the
+//! the SigmaOS desktop philosophy, Hyprland's compositing aesthetics, and the
 //! Catppuccin Mocha colour palette — clean, composable, and minimal by default.
 //!
 //! ## Features
