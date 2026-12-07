@@ -39,7 +39,9 @@ impl fmt::Display for BlockerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidDomain(d) => write!(f, "invalid domain name: '{d}'"),
-            Self::DomainWhitelisted(d) => write!(f, "domain is whitelisted and cannot be blocked: '{d}'"),
+            Self::DomainWhitelisted(d) => {
+                write!(f, "domain is whitelisted and cannot be blocked: '{d}'")
+            }
             Self::DomainNotFound(d) => write!(f, "domain not found in blocklist: '{d}'"),
             Self::CategoryNotFound(c) => write!(f, "category not found: '{c}'"),
             Self::ParseError(e) => write!(f, "hosts file parse error: {e}"),
@@ -135,7 +137,11 @@ pub struct BlockEntry {
 
 impl BlockEntry {
     pub fn new(domain: Domain, category: Category) -> Self {
-        Self { domain, category, enabled: true }
+        Self {
+            domain,
+            category,
+            enabled: true,
+        }
     }
 
     /// Generate the `/etc/hosts` line for this entry.
@@ -183,9 +189,11 @@ impl BlocklistConfig {
             entries: HashMap::new(),
             whitelist: HashSet::new(),
             redirect_ip: self.redirect_ip.unwrap_or_else(|| "0.0.0.0".to_string()),
-            marker_start: self.marker_start
+            marker_start: self
+                .marker_start
                 .unwrap_or_else(|| "# BEGIN sigmaos-block".to_string()),
-            marker_end: self.marker_end
+            marker_end: self
+                .marker_end
                 .unwrap_or_else(|| "# END sigmaos-block".to_string()),
         }
     }
@@ -238,7 +246,8 @@ impl Blocklist {
         if self.whitelist.contains(&domain) {
             return Err(BlockerError::DomainWhitelisted(domain.as_str().to_string()));
         }
-        self.entries.insert(domain.clone(), BlockEntry::new(domain, category));
+        self.entries
+            .insert(domain.clone(), BlockEntry::new(domain, category));
         Ok(())
     }
 
@@ -252,7 +261,9 @@ impl Blocklist {
 
     /// Enable a previously-disabled blocklist entry.
     pub fn enable(&mut self, domain: &Domain) -> Result<(), BlockerError> {
-        let entry = self.entries.get_mut(domain)
+        let entry = self
+            .entries
+            .get_mut(domain)
             .ok_or_else(|| BlockerError::DomainNotFound(domain.as_str().to_string()))?;
         entry.enabled = true;
         Ok(())
@@ -260,7 +271,9 @@ impl Blocklist {
 
     /// Disable (but keep) a blocklist entry.
     pub fn disable(&mut self, domain: &Domain) -> Result<(), BlockerError> {
-        let entry = self.entries.get_mut(domain)
+        let entry = self
+            .entries
+            .get_mut(domain)
             .ok_or_else(|| BlockerError::DomainNotFound(domain.as_str().to_string()))?;
         entry.enabled = false;
         Ok(())
@@ -268,7 +281,9 @@ impl Blocklist {
 
     /// Toggle the enabled state of a domain.
     pub fn toggle(&mut self, domain: &Domain) -> Result<bool, BlockerError> {
-        let entry = self.entries.get_mut(domain)
+        let entry = self
+            .entries
+            .get_mut(domain)
             .ok_or_else(|| BlockerError::DomainNotFound(domain.as_str().to_string()))?;
         entry.enabled = !entry.enabled;
         Ok(entry.enabled)
@@ -276,7 +291,9 @@ impl Blocklist {
 
     /// Return all entries belonging to a category (enabled or not).
     pub fn by_category(&self, category: &Category) -> Vec<&BlockEntry> {
-        let mut v: Vec<&BlockEntry> = self.entries.values()
+        let mut v: Vec<&BlockEntry> = self
+            .entries
+            .values()
             .filter(|e| &e.category == category)
             .collect();
         v.sort_by(|a, b| a.domain.cmp(&b.domain));
@@ -297,7 +314,9 @@ impl Blocklist {
     /// Generate the managed block-section to embed in `/etc/hosts`.
     pub fn generate_hosts_block(&self) -> String {
         let mut lines = vec![self.marker_start.clone()];
-        let mut domains: Vec<&BlockEntry> = self.entries.values()
+        let mut domains: Vec<&BlockEntry> = self
+            .entries
+            .values()
             .filter(|e| e.enabled && !self.whitelist.contains(&e.domain))
             .collect();
         domains.sort_by(|a, b| a.domain.cmp(&b.domain));
@@ -403,7 +422,13 @@ mod tests {
     #[test]
     fn test_domain_invalid_names() {
         // Arrange
-        let cases = ["", "-bad.com", "bad-.com", "has space.com", &"a".repeat(254)];
+        let cases = [
+            "",
+            "-bad.com",
+            "bad-.com",
+            "has space.com",
+            &"a".repeat(254),
+        ];
         // Act + Assert
         for name in cases {
             assert!(
@@ -460,7 +485,12 @@ mod tests {
         // Act
         let result = bl.add(d.clone(), Category::Ads);
         // Assert
-        assert_eq!(result, Err(BlockerError::DomainWhitelisted("good.example.com".to_string())));
+        assert_eq!(
+            result,
+            Err(BlockerError::DomainWhitelisted(
+                "good.example.com".to_string()
+            ))
+        );
     }
 
     #[test]
@@ -471,7 +501,8 @@ mod tests {
         let safe = dom("safe.site.com");
         bl.add(blocked.clone(), Category::Ads).unwrap();
         // We manually insert 'safe' so we can whitelist it after the fact.
-        bl.entries.insert(safe.clone(), BlockEntry::new(safe.clone(), Category::Ads));
+        bl.entries
+            .insert(safe.clone(), BlockEntry::new(safe.clone(), Category::Ads));
         bl.whitelist_add(safe.clone());
         // Act
         let block = bl.generate_hosts_block();
@@ -562,9 +593,7 @@ mod tests {
     #[test]
     fn test_builder_custom_redirect_ip() {
         // Arrange / Act
-        let bl = BlocklistConfig::new()
-            .redirect_ip("127.0.0.1")
-            .build();
+        let bl = BlocklistConfig::new().redirect_ip("127.0.0.1").build();
         // Assert
         assert_eq!(bl.redirect_ip, "127.0.0.1");
     }
@@ -576,7 +605,10 @@ mod tests {
         // Arrange / Act / Assert
         assert_eq!(Category::from_str("ads"), Category::Ads);
         assert_eq!(Category::from_str("MALWARE"), Category::Malware);
-        assert_eq!(Category::from_str("custom-list"), Category::Custom("custom-list".to_string()));
+        assert_eq!(
+            Category::from_str("custom-list"),
+            Category::Custom("custom-list".to_string())
+        );
     }
 
     // ── Error display ─────────────────────────────────────────────────────
