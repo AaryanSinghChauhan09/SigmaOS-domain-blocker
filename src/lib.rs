@@ -112,16 +112,25 @@ impl fmt::Display for Category {
     }
 }
 
-impl Category {
+impl std::str::FromStr for Category {
+    type Err = std::convert::Infallible;
+
     /// Parse from a string.  `"ads"`, `"malware"`, `"social"`, or any other
     /// value becomes `Custom(value)`.
-    pub fn from_str(s: &str) -> Self {
-        match s.to_ascii_lowercase().as_str() {
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(match s.to_ascii_lowercase().as_str() {
             "ads" => Self::Ads,
             "malware" => Self::Malware,
             "social" => Self::Social,
             other => Self::Custom(other.to_string()),
-        }
+        })
+    }
+}
+
+impl Category {
+    /// Parse from a string, infallibly.
+    pub fn parse(s: &str) -> Self {
+        s.parse().unwrap_or_else(|e| match e {})
     }
 }
 
@@ -346,7 +355,7 @@ impl Blocklist {
         Self::strip_managed_block(existing, &self.marker_start, &self.marker_end)
     }
 
-    fn strip_managed_block<'a>(content: &'a str, start: &str, end: &str) -> String {
+    fn strip_managed_block(content: &str, start: &str, end: &str) -> String {
         let mut result = Vec::new();
         let mut inside = false;
         for line in content.lines() {
@@ -603,10 +612,10 @@ mod tests {
     #[test]
     fn test_category_from_str() {
         // Arrange / Act / Assert
-        assert_eq!(Category::from_str("ads"), Category::Ads);
-        assert_eq!(Category::from_str("MALWARE"), Category::Malware);
+        assert_eq!(Category::parse("ads"), Category::Ads);
+        assert_eq!(Category::parse("MALWARE"), Category::Malware);
         assert_eq!(
-            Category::from_str("custom-list"),
+            Category::parse("custom-list"),
             Category::Custom("custom-list".to_string())
         );
     }
