@@ -15,6 +15,7 @@
 
 #![forbid(unsafe_code)]
 
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fmt;
 
@@ -33,6 +34,7 @@ pub enum BlockerError {
     CategoryNotFound(String),
     /// The `/etc/hosts` content could not be parsed.
     ParseError(String),
+    Io(String),
 }
 
 impl fmt::Display for BlockerError {
@@ -45,6 +47,7 @@ impl fmt::Display for BlockerError {
             Self::DomainNotFound(d) => write!(f, "domain not found in blocklist: '{d}'"),
             Self::CategoryNotFound(c) => write!(f, "category not found: '{c}'"),
             Self::ParseError(e) => write!(f, "hosts file parse error: {e}"),
+            Self::Io(m) => write!(f, "io error: {m}"),
         }
     }
 }
@@ -54,7 +57,7 @@ impl std::error::Error for BlockerError {}
 // ── Domain ───────────────────────────────────────────────────────────────────
 
 /// A validated domain name.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct Domain(String);
 
 impl Domain {
@@ -93,7 +96,7 @@ impl fmt::Display for Domain {
 // ── Category ─────────────────────────────────────────────────────────────────
 
 /// Pre-defined categories of block groups.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Category {
     Ads,
     Malware,
@@ -137,7 +140,7 @@ impl Category {
 // ── BlockEntry ───────────────────────────────────────────────────────────────
 
 /// A single entry in the blocklist.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BlockEntry {
     pub domain: Domain,
     pub category: Category,
@@ -211,7 +214,7 @@ impl BlocklistConfig {
 // ── Blocklist ─────────────────────────────────────────────────────────────────
 
 /// Central domain-blocker state.
-#[derive(Debug)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Blocklist {
     entries: HashMap<Domain, BlockEntry>,
     whitelist: HashSet<Domain>,
@@ -296,6 +299,29 @@ impl Blocklist {
             .ok_or_else(|| BlockerError::DomainNotFound(domain.as_str().to_string()))?;
         entry.enabled = !entry.enabled;
         Ok(entry.enabled)
+    }
+
+    /// Iterate all blocklist entries.
+    pub fn entries(&self) -> impl Iterator<Item = &BlockEntry> {
+        self.entries.values()
+    }
+
+    /// Iterate whitelisted domains.
+    pub fn whitelist(&self) -> impl Iterator<Item = &Domain> {
+        self.whitelist.iter()
+    }
+
+    /// Persist blocklist as JSON.
+    pub fn save_to(&self, path: impl AsRef<std::path::Path>) -> Result<(), BlockerError> {
+        let data =
+            serde_json::to_string_pretty(self).map_err(|e| BlockerError::Io(e.to_string()))?;
+        std::fs::write(path, data).map_err(|e| BlockerError::Io(e.to_string()))
+    }
+
+    /// Load persisted blocklist.
+    pub fn load_from(path: impl AsRef<std::path::Path>) -> Result<Self, BlockerError> {
+        let data = std::fs::read_to_string(path).map_err(|e| BlockerError::Io(e.to_string()))?;
+        serde_json::from_str(&data).map_err(|e| BlockerError::Io(e.to_string()))
     }
 
     /// Return all entries belonging to a category (enabled or not).
