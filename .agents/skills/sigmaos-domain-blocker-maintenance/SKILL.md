@@ -1,6 +1,6 @@
 ---
 name: sigmaos-domain-blocker-maintenance
-description: Maintain SigmaOS-domain-blocker (system): Block domains system-wide via /etc/hosts
+description: "Maintain SigmaOS-domain-blocker (system): Block domains system-wide via /etc/hosts"
 ---
 
 # SigmaOS-domain-blocker Maintenance & Parity Skill
