@@ -4,7 +4,7 @@ Block domains system-wide via /etc/hosts
 
 ## Overview
 
-`SigmaOS-domain-blocker` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-domain-blocker` — Block domains system-wide via /etc/hosts. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
