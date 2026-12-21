@@ -19,18 +19,18 @@ Use this skill whenever modifying `SigmaOS-domain-blocker` code, tests, manifest
 | **Category** | Utilities |
 | **Language** | unknown |
 | **License** | GPL-3.0-or-later |
-| **Tier** | Not recorded |
+| **Tier** | Tier 5 |
 | **Provides** | None declared |
 | **Depends on** | None declared |
 
 ## 2. Current Status
 
-- **Working State:** Not recorded
-- **Maturity:** Not recorded
-- **Test Evidence:** Not recorded
-- **Next Milestone:** Not recorded
-- **CI Workflows:** Not recorded
-- **Git State:** Not recorded
+- **Working State:** Implemented — see STATUS.md
+- **Maturity:** Implemented
+- **Test Evidence:** 15 unit tests passing with cargo test --offline
+- **Next Milestone:** DNS-level proxying and systemd service integration
+- **CI Workflows:** ci.yml
+- **Git State:** `main` @ 08d6ca8; uncommitted changes present
 
 ## 3. Rules & Guidelines
 
